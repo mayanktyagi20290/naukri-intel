@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naukri Listings Intel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;margin:0;background:#f8fafc;color:#111827;padding:20px}
+h1{font-size:20px;margin:0 0 4px}.sub{font-size:12px;color:#6b7280;margin-bottom:14px}
+.seg{display:inline-flex;gap:2px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{background:none;border:1px solid transparent;color:#4b5563;padding:7px 14px;border-radius:9px;font-size:13px;cursor:pointer}
+.seg button.on{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+input,select,button.x{padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff}
+button.x{background:#2563eb;color:#fff;border:0;cursor:pointer}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.c{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px}
+.k .c b{display:block;font-size:22px;color:#2563eb}.k .c span{font-size:11px;color:#6b7280;text-transform:uppercase}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cv{position:relative;height:330px}.ch{font-size:13px;font-weight:600;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid #f1f5f9;text-align:left}th{background:#f1f5f9}td.n,th.n{text-align:right}
+a.o{color:#2563eb;text-decoration:none}.v{display:none}.v.on{display:block}.note{font-size:11px;color:#6b7280;margin:8px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:900px){.g{grid-template-columns:1fr}.k{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<h1>Naukri Listings Intel</h1><div class="sub" id="meta">Loading...</div>
+<div class="seg" id="tabs"><button data-v="ov" class="on">Overview</button><button data-v="kw">Keyword ideas</button><button data-v="ls">Latest listings</button></div>
+<div class="v on" id="v-ov">
+<div class="k"><div class="c"><b id="k1">-</b><span>Listings (last 30 days)</span></div><div class="c"><b id="k2">-</b><span>Cities</span></div><div class="c"><b id="k3">-</b><span>Top city</span></div><div class="c"><b id="k4">-</b><span>Fresher-friendly (0-1 yrs)</span></div></div>
+<div class="g"><div class="c"><div class="ch">Top cities</div><div class="cv"><canvas id="c1"></canvas></div></div>
+<div class="c"><div class="ch">Experience required</div><div class="cv"><canvas id="c2"></canvas></div></div>
+<div class="c"><div class="ch">Listings posted per day</div><div class="cv"><canvas id="c3"></canvas></div></div></div></div>
+<div class="v" id="v-kw"><div class="bar"><input id="kq" placeholder="Filter (e.g. sales, pune)" style="min-width:240px"><select id="kc"><option value="">All India (phrase totals)</option></select><button class="x" onclick="exp1()">Export CSV</button></div>
+<div class="note">Phrases are 2-3 word chunks of job titles. Slugs have no separator between role and company, so some company words appear in phrases; ignore those. Use with GSC to find missing "{role} jobs in {city}" pages.</div>
+<table><thead><tr><th class="n" style="width:40px">#</th><th>Keyword idea</th><th class="n">Listings</th></tr></thead><tbody id="kb"></tbody></table></div>
+<div class="v" id="v-ls"><div class="bar"><input id="lq" placeholder="Search title / city" style="min-width:240px"></div>
+<table><thead><tr><th>Title (role + company)</th><th>City</th><th>Experience</th><th>Posted</th><th>Link</th></tr></thead><tbody id="lb"></tbody></table></div>
+<script>
+const $=id=>document.getElementById(id);let D=null,ch=[];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
+fetch('data/naukri.json').then(r=>r.json()).then(d=>{D=d;
+ $('meta').textContent='Data as of '+d.generated.slice(0,16).replace('T',' ')+' UTC · '+d.total.toLocaleString()+' listings posted in last '+d.window_days+' days ('+d.all_urls.toLocaleString()+' URLs in sitemaps)';
+ d.cities.forEach(c=>{const o=document.createElement('option');o.value=c[0];o.textContent=c[0];$('kc').appendChild(o)});
+ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['ov','kw','ls'].forEach(v=>$('v-'+v).classList.toggle('on',v===b.dataset.v));render()});
+ ['kq','kc','lq'].forEach(i=>$(i).addEventListener('input',render));render()}).catch(()=>{$('meta').textContent='data/naukri.json not found. Run the "Naukri sitemap sync" Action first.'});
+function bar(id,labels,data,h){const c=new Chart($(id),{type:h?'bar':'line',data:{labels,datasets:[{label:'Listings',data,backgroundColor:'#2563eb',borderColor:'#2563eb',tension:.2}]},options:{indexAxis:h?'y':'x',maintainAspectRatio:false,plugins:{legend:{display:false}}}});ch.push(c)}
+function render(){if(!D)return;const v=document.querySelector('#tabs button.on').dataset.v;
+ if(v==='ov'){ch.forEach(c=>c.destroy());ch=[];$('k1').textContent=D.total.toLocaleString();$('k2').textContent=D.cities.length;$('k3').textContent=D.cities[0]?D.cities[0][0]:'-';
+  const f=D.exp.find(e=>e[0]==='0-1 yrs');$('k4').textContent=D.total?Math.round((f?f[1]:0)/D.total*100)+'%':'0%';
+  const t=D.cities.slice(0,12);bar('c1',t.map(a=>a[0]),t.map(a=>a[1]),true);bar('c2',D.exp.map(a=>a[0]),D.exp.map(a=>a[1]),true);bar('c3',D.daily.map(a=>a[0].slice(5)),D.daily.map(a=>a[1]),false)}
+ if(v==='kw'){const q=$('kq').value.toLowerCase(),c=$('kc').value;
+  let L=c?D.phrases.filter(p=>p[1]===c).map(p=>[`${p[0]} jobs in ${c.toLowerCase()}`,p[2]]):D.phrase_totals.map(p=>[`${p[0]} jobs`,p[1]]);
+  if(q)L=L.filter(a=>a[0].includes(q));window.KW=L;$('kb').innerHTML=L.slice(0,500).map((a,i)=>`<tr><td class="n">${i+1}</td><td>${esc(a[0])}</td><td class="n">${a[1]}</td></tr>`).join('')}
+ if(v==='ls'){const q=$('lq').value.toLowerCase();const L=D.latest.filter(r=>!q||(r.t+' '+r.c).toLowerCase().includes(q)).slice(0,300);
+  $('lb').innerHTML=L.map(r=>`<tr><td>${esc(cap(r.t))}</td><td>${esc(r.c)}</td><td>${r.e?esc(r.e)+' yrs':'-'}</td><td>${r.d}</td><td><a class="o" target="_blank" rel="nofollow noopener" href="https://www.naukri.com/job-listings-${esc(r.s)}">open</a></td></tr>`).join('')}}
+function exp1(){const l=['keyword,listings'].concat((window.KW||[]).map(a=>'"'+a[0].replace(/"/g,'""')+'",'+a[1]));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([l.join('\n')],{type:'text/csv'}));a.download='naukri_keywords.csv';a.click()}
+</script></body></html>
