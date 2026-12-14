@@ -14,6 +14,11 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install requests
       - run: python scripts/naukri_sitemap.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naukri-all-listings
+          path: out/naukri_all_listings.csv.gz
+          retention-days: 14
       - run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"

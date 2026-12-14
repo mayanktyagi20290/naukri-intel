@@ -95,7 +95,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const cap=s=>String(s).replace(/\b\w/g,c=>c.toUpperCase());
 const band=e=>{if(!e)return'Not stated';const lo=+e.split('-')[0];return lo<1?'0-1 yrs':lo<3?'1-3 yrs':lo<5?'3-5 yrs':lo<8?'5-8 yrs':'8+ yrs'};
 fetch('data/naukri.json').then(r=>r.json()).then(d=>{D=d;L=d.days.length;
- $('meta').textContent='Data as of '+d.generated.slice(0,16).replace('T',' ')+' UTC · '+d.total.toLocaleString()+' listings posted in last '+d.window_days+' days ('+d.all_urls.toLocaleString()+' URLs in sitemaps)';
+ $('meta').textContent='Data as of '+d.generated.slice(0,16).replace('T',' ')+' UTC · latest listing date '+(d.latest_date||"-")+' · '+d.total.toLocaleString()+' listings posted in last '+d.window_days+' days ('+d.all_urls.toLocaleString()+' URLs in sitemaps)';
  const hasCo=!!d.series.company;if(!hasCo){['nav-co','nav-leads','dim-co'].forEach(i=>$(i).style.display='none')}
  d.cities.forEach(c=>{const o=document.createElement('option');o.value=c[0];o.textContent=c[0];$('gc').appendChild(o)});
  $('n0').textContent=d.latest.length.toLocaleString();$('n1').textContent=d.cities.length;$('n2').textContent=d.phrase_totals.length;if(hasCo)$('n3').textContent=d.companies.length;

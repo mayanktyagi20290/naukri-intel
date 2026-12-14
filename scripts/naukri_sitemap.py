@@ -62,9 +62,15 @@ def load_companies():
         print("company sitemap", u.rsplit("/", 1)[-1], len(out)); time.sleep(2)
     return out
 
+GENERIC = set("""solutions solution technologies technology consultancy consultants consultant consulting services service systems system group india indian private limited pvt ltd
+enterprises enterprise industries industry infotech software global international placement placements recruitment recruiters hr human resources manpower staffing agency associates
+and the co corp corporation company inc llp lab labs digital tech info infosystems network networks education institute school college hospital bank finance financial foundation trust""".split())
+
 def split_company(words, comps):
     for k in range(min(8, len(words) - 1), 0, -1):
-        if "-".join(words[-k:]) in comps: return words[:-k], " ".join(words[-k:])
+        parts = words[-k:]
+        if all(t in GENERIC for t in parts) or (k == 1 and len(parts[0]) < 4): continue
+        if "-".join(parts) in comps: return words[:-k], " ".join(parts)
     return words, ""
 
 def fetch(url, tries=3):
@@ -92,7 +98,10 @@ def phrases_of(r):
     return out
 
 def aggregate(rows, today=None):
-    today = today or datetime.date.today()
+    if today is None:
+        lim = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+        ds = [r["date"] for r in rows if r["date"] <= lim]
+        today = datetime.date.fromisoformat(max(ds)) if ds else datetime.date.today()
     cut = (today - datetime.timedelta(days=WINDOW_DAYS - 1)).isoformat()
     rows = [r for r in rows if cut <= r["date"] <= today.isoformat()]
     days = [(today - datetime.timedelta(days=WINDOW_DAYS - 1 - i)).isoformat() for i in range(WINDOW_DAYS)]
@@ -110,7 +119,6 @@ def aggregate(rows, today=None):
         if r["city"] in sc: sc[r["city"]][k] += 1
         se[band(r["lo"])][k] += 1
         for ph in phrases_of(r) & tp: sp[ph][k] += 1
-    latest = sorted(rows, key=lambda r: r["date"], reverse=True)[:5000]
     extra = {}
     if any(r["co"] for r in rows):
         cc = collections.Counter(r["co"] for r in rows if r["co"]); topco = [c for c, _ in cc.most_common(300)]
@@ -126,7 +134,15 @@ def aggregate(rows, today=None):
         leads = sorted(([c, cc[c], " | ".join(k for k, _ in info[c][0].most_common(3)), " | ".join(k for k, _ in info[c][1].most_common(3)), first[c]] for c in first), key=lambda x: -x[1])
         extra = {"companies": [[c, n] for c, n in cc.most_common(60)], "leads": [l for l in leads if l[4] > lead_cut][:3000]}
         extra["series_company"] = sco
-    return {**extra, "total": len(rows), "window_days": WINDOW_DAYS, "days": days,
+    srt = sorted(rows, key=lambda r: r["date"], reverse=True); pool = {r["slug"]: r for r in srt[:3000]}
+    cc2 = collections.Counter(); co2 = collections.Counter(); pp2 = collections.Counter(); sco = extra.get("series_company", {})
+    for r in srt:
+        if r["city"] in sc and cc2[r["city"]] < 60: cc2[r["city"]] += 1; pool[r["slug"]] = r
+        if r["co"] in sco and co2[r["co"]] < 30: co2[r["co"]] += 1; pool[r["slug"]] = r
+        for ph in phrases_of(r) & tp:
+            if pp2[ph] < 15: pp2[ph] += 1; pool[r["slug"]] = r
+    latest = sorted(pool.values(), key=lambda r: r["date"], reverse=True)[:20000]
+    return {**extra, "latest_date": today.isoformat(), "total": len(rows), "window_days": WINDOW_DAYS, "days": days,
             "series": {"city": sc, "kw": sp, "exp": se, **({"company": extra["series_company"]} if extra else {})},
             "cities": cities.most_common(60), "exp": [[k, exp[k]] for k in bands],
             "daily": [[d, daily.get(d, 0)] for d in days],
@@ -138,19 +154,30 @@ def main():
     idx = fetch(INDEX)
     if not idx: sys.exit("could not fetch sitemap index (blocked?)")
     comps = load_companies(); print("company slugs:", len(comps))
-    maps = [u for u in locs(idx) if "jobDescPages" in u or "incremental-jd-pages" in u]
-    print(len(maps), "job sitemaps"); rows = []; seen = set()
-    for u in maps:
-        d = fetch(u)
+    queue = [u for u in locs(idx) if "jobDescPages" in u or "incremental-jd-pages" in u]
+    print(len(queue), "job sitemaps"); rows = []; seen = set(); done = set()
+    while queue:
+        u = queue.pop(0)
+        if u in done: continue
+        done.add(u); d = fetch(u)
         if not d: continue
+        root = ET.fromstring(d)
+        ls = [e.text.strip() for e in root.iter() if e.tag.split("}")[-1] == "loc" and e.text]
+        if root.tag.split("}")[-1] == "sitemapindex":
+            queue += [x for x in ls if x not in done]; print("index", u.rsplit("/", 1)[-1], len(ls)); continue
         n = 0
-        for loc in locs(d):
+        for loc in ls:
             r = parse(loc)
             if r and r["slug"] not in seen:
                 seen.add(r["slug"])
                 if comps: r["words"], r["co"] = split_company(r["words"], comps)
                 rows.append(r); n += 1
         print(u.rsplit("/", 1)[-1], n); time.sleep(2)
+    import os, csv
+    os.makedirs("out", exist_ok=True)
+    with gzip.open("out/naukri_all_listings.csv.gz", "wt", newline="", encoding="utf-8") as f:
+        w = csv.writer(f); w.writerow(["posted", "city", "company", "title", "experience", "url"])
+        for r in rows: w.writerow([r["date"], r["city"], r["co"], " ".join(r["words"]), "" if r["lo"] is None else f'{r["lo"]}-{r["hi"]}', "https://www.naukri.com/job-listings-" + r["slug"]])
     out = aggregate(rows); out["generated"] = datetime.datetime.utcnow().isoformat() + "Z"; out["all_urls"] = len(rows); out["matched_companies"] = sum(1 for r in rows if r["co"])
     with open("data/naukri.json", "w", encoding="utf-8") as f: json.dump(out, f, separators=(",", ":"))
     print("saved", out["total"], "of", len(rows))
