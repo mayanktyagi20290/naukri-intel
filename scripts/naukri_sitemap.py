@@ -11,7 +11,9 @@ WINDOW_DAYS = 30
 CITIES = set("""navi-mumbai greater-noida new-delhi gurgaon gurugram noida delhi mumbai pune bangalore bengaluru hyderabad chennai kolkata ahmedabad
 jaipur lucknow chandigarh indore bhopal nagpur coimbatore kochi surat vadodara faridabad ghaziabad thane visakhapatnam patna ludhiana kanpur nashik
 mysore mangalore thiruvananthapuram bhubaneswar ranchi dehradun raipur guwahati vijayawada madurai jodhpur udaipur agra amritsar vapi rajkot
-pimpri-chinchwad kolhapur aurangabad jamshedpur goa panaji remote hybrid work-from-home""".split())
+pimpri-chinchwad kolhapur aurangabad jamshedpur goa panaji chhatrapati-sambhajinagar nanded ahmednagar durgapur howrah haldia alibag dombivli vasai virar kalyan hosur salem trichy tiruchirappalli secunderabad remote hybrid work-from-home""".split())
+ENDONLY = {"remote", "hybrid", "work-from-home"}
+ALIAS = {"bangalore": "bengaluru", "gurgaon": "gurugram", "new-delhi": "delhi", "secunderabad": "hyderabad", "navi-mumbai": "mumbai", "pimpri-chinchwad": "pune"}
 STOP = set("in for the and of with to at hiring urgent opening openings required vacancy upto k hand lpa mnc top a an or on by from job jobs pvt ltd private limited llp inc corp co india".split())
 TAIL = re.compile(r"^(?P<body>.+?)(?:-(?P<lo>\d{1,2})-to-(?P<hi>\d{1,2})-years?)?-(?P<dd>\d{2})(?P<mm>\d{2})(?P<yy>\d{2})(?P<id>\d{3,})$")
 
@@ -24,12 +26,16 @@ def parse(url):
     if not (1 <= dd <= 31 and 1 <= mm <= 12): return None
     try: d = datetime.date(2000 + yy, mm, dd)
     except ValueError: return None
-    toks = m["body"].split("-"); city = None
-    while toks:
-        if len(toks) >= 2 and "-".join(toks[-2:]) in CITIES: c = "-".join(toks[-2:]); toks = toks[:-2]
-        elif toks[-1] in CITIES: c = toks[-1]; toks = toks[:-1]
-        else: break
-        city = city or c
+    toks = m["body"].split("-"); city = None; first = None
+    while toks and toks[-1] in ("all", "areas", "area", "india"): toks.pop()
+    n = len(toks)
+    for i in range(max(0, n - 8), n):
+        for k in (2, 1):
+            j = "-".join(toks[i:i + k])
+            if len(toks[i:i + k]) == k and j in CITIES and (j not in ENDONLY or i + k == n):
+                city = j; first = i if first is None else first; break
+    if first is not None: toks = toks[:first]
+    if city: city = ALIAS.get(city, city)
     lo = int(m["lo"]) if m["lo"] is not None else None
     return {"slug": slug, "words": toks, "city": (city or "other").replace("-", " ").title(), "lo": lo,
             "hi": int(m["hi"]) if m["hi"] is not None else None, "date": d.isoformat()}
