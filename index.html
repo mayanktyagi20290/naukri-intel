@@ -126,7 +126,7 @@ function table(){const R=rows();$('tnote').textContent='Showing '+Math.min(lim,R
 function leads(){const W=lwin,start=D.days[Math.max(0,L-W)],q=$('q').value.toLowerCase();
  const Ls=(D.leads||[]).filter(l=>l[4]>=start&&(!q||l[0].includes(q)||l[2].toLowerCase().includes(q)||l[3].includes(q)));
  $('l1').textContent=Ls.length.toLocaleString();$('l2').textContent=Ls.reduce((s,l)=>s+l[1],0).toLocaleString();
- EXP={name:'naukri_new_recruiters.csv',head:['company','openings_30d','cities','roles','first_listing'],rows:Ls.map(l=>[l[0],l[1],l[2],l[3],l[4]])};
+ EXP={name:'new_recruiters_naukri_'+(x=>x.getDate()+x.toLocaleString('en-US',{month:'short'}).toLowerCase())(new Date())+'.csv',head:['company','openings_30d','cities','roles','first_listing'],rows:Ls.map(l=>[l[0],l[1],l[2],l[3],l[4]])};
  $('lb').innerHTML=Ls.slice(0,llim).map((l,i)=>`<tr><td class="n">${i+1}</td><td>${esc(cap(l[0]))}</td><td class="n">${l[1]}</td><td>${esc(l[2])}</td><td>${esc(cap(l[3]))}</td><td>${l[4]}</td><td><a class="o" target="_blank" rel="nofollow noopener" href="https://www.linkedin.com/search/results/companies/?keywords=${encodeURIComponent(l[0])}">LinkedIn</a></td></tr>`).join('');
  $('lmore').style.display=Ls.length>llim?'':'none'}
 function gaps(){const f=$('gq').value.toLowerCase(),c=$('gc').value;
