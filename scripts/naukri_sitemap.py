@@ -132,7 +132,7 @@ def aggregate(rows, today=None):
             i = info.setdefault(c, [collections.Counter(), collections.Counter()]); i[0][r["city"]] += 1; i[1][" ".join(r["words"][:4])] += 1
         lead_cut = days[0]
         leads = sorted(([c, cc[c], " | ".join(k for k, _ in info[c][0].most_common(3)), " | ".join(k for k, _ in info[c][1].most_common(3)), first[c]] for c in first), key=lambda x: -x[1])
-        extra = {"companies": [[c, n] for c, n in cc.most_common(60)], "leads": [l for l in leads if l[4] > lead_cut][:3000]}
+        extra = {"companies": [[c, n] for c, n in cc.most_common(60)], "leads": [l for l in leads if l[4] > lead_cut][:20000]}
         extra["series_company"] = sco
     srt = sorted(rows, key=lambda r: r["date"], reverse=True); pool = {r["slug"]: r for r in srt[:3000]}
     cc2 = collections.Counter(); co2 = collections.Counter(); pp2 = collections.Counter(); sco = extra.get("series_company", {})
