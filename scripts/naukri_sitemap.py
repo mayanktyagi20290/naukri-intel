@@ -173,6 +173,9 @@ def main():
                 if comps: r["words"], r["co"] = split_company(r["words"], comps)
                 rows.append(r); n += 1
         print(u.rsplit("/", 1)[-1], n); time.sleep(2)
+    total_all = len(rows)
+    rows = [r for r in rows if r["lo"] is not None and r["lo"] < 3]  # keep only 0-1 and 1-3 yrs
+    print("kept 0-3 yrs:", len(rows), "of", total_all)
     import os, csv
     os.makedirs("out", exist_ok=True)
     with gzip.open("out/naukri_all_listings.csv.gz", "wt", newline="", encoding="utf-8") as f:
