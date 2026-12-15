@@ -1,6 +1,5 @@
 name: Naukri sitemap sync
 on:
-  schedule: [{cron: "45 1 * * *"}]
   workflow_dispatch:
 permissions:
   contents: write
