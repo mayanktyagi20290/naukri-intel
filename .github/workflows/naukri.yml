@@ -22,4 +22,4 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add data/naukri.json
-          git diff --cached --quiet || (git commit -m "Update Naukri sitemap data" && git push)
+          git diff --cached --quiet || (git commit -m "Update Naukri sitemap data" && git pull --rebase -q && git push)
