@@ -61,7 +61,7 @@ td.n,th.n{text-align:right}tr.cl td.k{color:#2563eb;cursor:pointer}a.o{color:#25
 <p><button class="x" id="more" onclick="lim+=500;table()">Load 500 more</button></p></div>
 
 <div class="v" id="v-leads">
-<div class="row"><div class="seg" id="lw"><button data-w="7" class="on">Last 7 days</button><button data-w="3">3 days</button><button data-w="1">24h</button><button data-w="30">30 days</button></div></div>
+<div class="row"><div class="seg" id="lw"><button data-w="7">Last 7 days</button><button data-w="3">3 days</button><button data-w="1">24h</button><button data-w="30" class="on">30 days</button></div></div>
 <div class="stats"><span>NEW RECRUITERS:<b id="l1">-</b></span><span>THEIR OPENINGS (30d):<b id="l2">-</b></span></div>
 <div class="note">New recruiter = company whose first listing in the last 30 days of the sitemap falls in the selected window. Company names are matched from Naukri's company sitemap, so a few may be missed or wrong. Use the links to check the company, then pass the lead to the employers team.</div>
 <table><thead><tr><th class="n" style="width:40px">#</th><th>Company</th><th class="n">Openings</th><th>Cities</th><th>Roles</th><th>First listing</th><th>Check</th></tr></thead><tbody id="lb"></tbody></table>
@@ -88,7 +88,7 @@ td.n,th.n{text-align:right}tr.cl td.k{color:#2563eb;cursor:pointer}a.o{color:#25
 <div class="note">Tile size = listings in the period. Change % = vs the previous period of the same length (30D has no comparison, shown as blue). Posted date comes from the listing URL; the sitemap holds live listings only, so trust Change % most on 1D, 3D and 1W. Click a tile or name to see its latest listings.</div>
 </div></div>
 <script>
-let D=null,charts=[],cur='ov',lim=500,llim=100,glim=200,lwin=7,rng=7,evw='map',dim='city',AGG=[],SEL=null,EXP=null,L=30;
+let D=null,charts=[],cur='ov',lim=500,llim=100,glim=200,lwin=30,rng=7,evw='map',dim='city',AGG=[],SEL=null,EXP=null,L=30;
 const DL={city:'Cities',kw:'Roles',company:'Companies',exp:'Experience'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
